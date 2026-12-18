@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>จัดการคำขอ | NangRong Digital Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true">NR</span>
+        <span>NangRong Digital Studio</span>
+      </a>
+      <nav>
+        <a class="nav-link" href="index.html">หน้าฟอร์มลูกค้า</a>
+        <button id="logout-btn" class="btn btn-ghost btn-sm" type="button" hidden>ออกจากระบบ</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container admin-main">
+    <div id="config-warning" class="alert alert-warn" hidden>
+      ยังไม่ได้ตั้งค่า Supabase — เปิดไฟล์ <code>js/supabase-client.js</code> แล้วใส่ Project URL และ anon key
+    </div>
+
+    <!-- ===== หน้าเข้าสู่ระบบ ===== -->
+    <section id="login-view" class="narrow" hidden>
+      <form id="login-form" class="card" novalidate>
+        <h1 class="h2">เข้าสู่ระบบเจ้าหน้าที่</h1>
+        <p class="muted">เฉพาะทีมงานเท่านั้น (บัญชีที่สร้างใน Supabase Auth)</p>
+        <div class="field">
+          <label for="login-email">อีเมล</label>
+          <input id="login-email" type="email" autocomplete="username" required />
+        </div>
+        <div class="field">
+          <label for="login-password">รหัสผ่าน</label>
+          <input id="login-password" type="password" autocomplete="current-password" required />
+        </div>
+        <div id="login-status" class="alert" role="status" aria-live="polite" hidden></div>
+        <button id="login-btn" class="btn btn-primary" type="submit">
+          <span class="spinner" aria-hidden="true"></span>
+          <span class="btn-label">เข้าสู่ระบบ</span>
+        </button>
+      </form>
+    </section>
+
+    <!-- ===== แดชบอร์ด ===== -->
+    <section id="dashboard-view" hidden>
+      <div class="page-head">
+        <h1 class="h2">รายการความต้องการของลูกค้า</h1>
+        <button id="refresh-btn" class="btn btn-ghost btn-sm" type="button">↻ รีเฟรช</button>
+      </div>
+
+      <div id="stats" class="stats" aria-label="สรุปจำนวนตามสถานะ"></div>
+
+      <div class="toolbar card">
+        <div class="field grow">
+          <label for="search">ค้นหา</label>
+          <input id="search" type="search" placeholder="ชื่อลูกค้า / บริษัท / รายละเอียดงาน" />
+        </div>
+        <div class="field">
+          <label for="filter-status">สถานะ</label>
+          <select id="filter-status"><option value="">ทั้งหมด</option></select>
+        </div>
+        <div class="field">
+          <label for="filter-service">ประเภทงาน</label>
+          <select id="filter-service"><option value="">ทั้งหมด</option></select>
+        </div>
+      </div>
+
+      <div id="list-status" class="alert" role="status" aria-live="polite" hidden></div>
+      <p id="result-count" class="muted small"></p>
+
+      <div class="table-wrap">
+        <table class="table" id="req-table">
+          <thead>
+            <tr>
+              <th>วันที่ส่ง</th>
+              <th>ลูกค้า</th>
+              <th>ประเภทงาน</th>
+              <th>งบ</th>
+              <th>ความเร่งด่วน</th>
+              <th>สถานะ</th>
+              <th class="col-actions">จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="req-body"></tbody>
+        </table>
+      </div>
+      <p id="empty-state" class="empty" hidden>ไม่พบรายการที่ตรงกับเงื่อนไข</p>
+    </section>
+  </main>
+
+  <!-- ===== Dialog รายละเอียด / แก้ไข ===== -->
+  <dialog id="detail-dialog" aria-labelledby="dlg-title">
+    <form method="dialog" class="dlg-inner" id="dlg-form">
+      <div class="dlg-head">
+        <h2 id="dlg-title" class="h3">รายละเอียดคำขอ</h2>
+        <button class="icon-btn" type="button" id="dlg-close" aria-label="ปิด">✕</button>
+      </div>
+      <dl id="dlg-info" class="info"></dl>
+
+      <div class="field">
+        <label for="dlg-status">สถานะ</label>
+        <select id="dlg-status"></select>
+      </div>
+      <div class="field">
+        <label for="dlg-note">โน้ตภายในทีม (ลูกค้าไม่เห็น)</label>
+        <textarea id="dlg-note" rows="4" maxlength="2000"></textarea>
+      </div>
+
+      <div id="dlg-msg" class="alert" role="status" aria-live="polite" hidden></div>
+
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="dlg-save">บันทึกการแก้ไข</button>
+        <button type="button" class="btn btn-ghost" id="dlg-copy">📋 คัดลอกสรุป</button>
+        <button type="button" class="btn btn-danger push-right" id="dlg-delete">ลบ</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
